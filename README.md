@@ -14,7 +14,7 @@
 Just type `anyplace` and describe what you want. AnywhereCode plans it, shows you the plan, generates the code, installs dependencies, builds it, sets up CI/Docker/deploy, commits to git, and even starts the dev server — autonomously.
 
 ```bash
-curl -sL https://raw.githubusercontent.com/RudraO2/Classic-Snake-Made-using-Qwen-/main/install.sh | bash
+curl -sL https://raw.githubusercontent.com/RudraO2/AnywhereCode/main/install.sh | bash
 anyplace
 ```
 
@@ -76,7 +76,7 @@ No approval processes. No manual setup hell. Just describe your idea → approve
 
 ```bash
 # 1. Install (Termux / Linux)
-curl -sL https://raw.githubusercontent.com/RudraO2/Classic-Snake-Made-using-Qwen-/main/install.sh | bash
+curl -sL https://raw.githubusercontent.com/RudraO2/AnywhereCode/main/install.sh | bash
 source ~/.bashrc   # Termux only, if 'anyplace' not found
 
 # 2. Configure your AI provider (pick ONE)
@@ -100,7 +100,7 @@ anyplace run --dir ./my-app --auto
 ### Option A — One-command (recommended for phones)
 
 ```bash
-curl -sL https://raw.githubusercontent.com/RudraO2/Classic-Snake-Made-using-Qwen-/main/install.sh | bash
+curl -sL https://raw.githubusercontent.com/RudraO2/AnywhereCode/main/install.sh | bash
 ```
 
 This installs Python + git + Node.js (Termux via `pkg`), clones to `~/.anyplace/app`, installs `requests click pyyaml rich`, creates the `anyplace` wrapper in `~/.local/bin`, and offers to run `anyplace configure`.
@@ -108,8 +108,8 @@ This installs Python + git + Node.js (Termux via `pkg`), clones to `~/.anyplace/
 ### Option B — Manual (desktop / dev)
 
 ```bash
-git clone https://github.com/RudraO2/Classic-Snake-Made-using-Qwen-.git
-cd Classic-Snake-Made-using-Qwen-/AnywhereCode
+git clone https://github.com/RudraO2/AnywhereCode.git
+cd AnywhereCode/AnywhereCode
 pip install -e .
 anyplace info
 ```
@@ -518,7 +518,7 @@ python3 test_e2e.py
 **RudraO2** — creator, designer, and maintainer of AnywhereCode.
 
 - GitHub: https://github.com/RudraO2
-- Project: https://github.com/RudraO2/Classic-Snake-Made-using-Qwen- (AnywhereCode lives in `/AnywhereCode`)
+- Project: https://github.com/RudraO2/AnywhereCode (AnywhereCode lives in `/AnywhereCode`)
 
 If AnywhereCode helped you build something on your phone, please ⭐ star the repo — it helps more mobile builders find it.
 

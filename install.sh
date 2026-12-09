@@ -3,7 +3,7 @@
 # AnywhereCode — One-command installer for Termux / Linux
 #
 # Usage (Termux):
-#   curl -sL https://raw.githubusercontent.com/RudraO2/Classic-Snake-Made-using-Qwen-/main/install.sh | bash
+#   curl -sL https://raw.githubusercontent.com/RudraO2/AnywhereCode/main/install.sh | bash
 #
 # Or manually:
 #   bash install.sh
@@ -79,7 +79,7 @@ if [ -d "$INSTALL_DIR/.git" ]; then
 else
     info "Downloading AnywhereCode..."
     mkdir -p "$HOME/.anyplace"
-    git clone https://github.com/RudraO2/Classic-Snake-Made-using-Qwen-.git "$INSTALL_DIR" >/dev/null 2>&1 || {
+    git clone https://github.com/RudraO2/AnywhereCode.git "$INSTALL_DIR" >/dev/null 2>&1 || {
         fail "Failed to clone repository. Check your internet connection."
     }
     ok "Downloaded"

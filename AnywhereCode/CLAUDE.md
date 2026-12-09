@@ -206,7 +206,7 @@ Currently available (more can be added):
 
 ### Installation
 ```bash
-cd /home/user/Classic-Snake-Made-using-Qwen-/AnywhereCode
+cd /home/user/AnywhereCode/AnywhereCode
 pip install -e .
 ```
 
@@ -478,7 +478,7 @@ After build, the pipeline auto-starts a dev server:
 ### One-Command Install (Termux)
 
 ```bash
-curl -sL https://raw.githubusercontent.com/RudraO2/Classic-Snake-Made-using-Qwen-/main/install.sh | bash
+curl -sL https://raw.githubusercontent.com/RudraO2/AnywhereCode/main/install.sh | bash
 ```
 
 This installs Python, git, Node.js, clones the repo, sets up the `anyplace` command,
