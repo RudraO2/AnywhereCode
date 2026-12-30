@@ -24,13 +24,36 @@ class APIManager:
 
     def _load_config(self) -> Dict:
         """Load configuration from file."""
-        if self.config_file.exists():
-            try:
-                with open(self.config_file, "r") as f:
-                    return yaml.safe_load(f) or {"providers": {}}
-            except yaml.YAMLError as e:
-                raise ConfigError(f"Invalid YAML in config.yaml: {e}")
-        return {"providers": {}}
+        if not self.config_file.exists():
+            return {"providers": {}}
+
+        try:
+            with open(self.config_file, "r") as f:
+                loaded = yaml.safe_load(f)
+        except yaml.YAMLError as e:
+            raise ConfigError(f"Invalid YAML in config.yaml: {e}")
+
+        if loaded is None:
+            return {"providers": {}}
+
+        # A hand-edited config that parses to a list or a bare string used to
+        # sail through here and blow up later on the first .get() call.
+        if not isinstance(loaded, dict):
+            raise ConfigError(
+                f"{self.config_file} should contain a mapping, not a "
+                f"{type(loaded).__name__}. Delete it and run: anywhere configure"
+            )
+
+        providers = loaded.get("providers")
+        if providers is None:
+            loaded["providers"] = {}
+        elif not isinstance(providers, dict):
+            raise ConfigError(
+                f"'providers' in {self.config_file} should be a mapping. "
+                "Delete the file and run: anywhere configure"
+            )
+
+        return loaded
 
     def _save_config(self):
         """Save configuration to file."""
@@ -100,7 +123,7 @@ class APIManager:
             if not providers:
                 raise ConfigError(
                     "No LLM provider configured.\n"
-                    "Run: anyplace configure"
+                    "Run: anywhere configure"
                 )
             active = list(providers.keys())[0]
 
@@ -119,35 +142,6 @@ class APIManager:
         # Check required fields
         required = ["api_key", "model"]
         return all(config.get(field) for field in required)
-
-    def get_setting(self, key: str, default=None):
-        """Read a non-provider setting (Expo tokens, preferences, ...)."""
-        return self.config.get("settings", {}).get(key, default)
-
-    def set_setting(self, key: str, value):
-        """
-        Persist a non-provider setting.
-
-        Shares config.yaml with the provider keys, which is already chmod 600
-        on save — so secrets like the Expo access token stay owner-only.
-        """
-        self.config.setdefault("settings", {})[key] = value
-        self._save_config()
-
-    def get_expo_token(self) -> Optional[str]:
-        """
-        Get the Expo access token used for headless EAS builds.
-
-        An EXPO_TOKEN already in the environment wins, so CI and shell exports
-        keep working without touching the stored config.
-        """
-        import os
-
-        return os.environ.get("EXPO_TOKEN") or self.get_setting("expo_token")
-
-    def set_expo_token(self, token: str):
-        """Store the Expo access token for future EAS builds."""
-        self.set_setting("expo_token", token.strip())
 
     def reset_config(self):
         """Reset configuration to default."""
@@ -168,7 +162,7 @@ if __name__ == "__main__":
         mgr.set_provider(
             "claude",
             "sk-ant-test-key-123",
-            "claude-3-5-sonnet"
+            "claude-opus-5"
         )
         print("Provider configured successfully")
         print(f"Providers: {list(mgr.list_providers().keys())}")

@@ -1,529 +1,372 @@
-# AnywhereCode
-### Code Anywhere, Anytime — Your AI Coding Partner in Your Pocket
+# Anywhere Code
 
-> **For people whose main computer is a phone.** Generate, build, deploy, and learn full-stack projects entirely from Termux on Android — no laptop, no toolchain setup, no experience required.
+**An AI coding CLI for people whose main computer is a phone.**
 
-[![Python](https://img.shields.io/badge/Python-3.8%2B-blue)](https://python.org)
-[![Termux](https://img.shields.io/badge/Termux-Ready-green)](https://termux.dev)
-[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Linux%20%7C%20Desktop-lightgrey)](#)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
-[![Tests](https://img.shields.io/badge/Tests-9%2F9%20passing-brightgreen)](#testing)
+Not a phone *client* for a laptop somewhere else. The whole thing runs on the
+device in your hand, in [Termux](https://termux.dev) on Android — or on a
+laptop, or anywhere else Python runs.
 
-**Built by [RudraO2](https://github.com/RudraO2)** — designed phone-first, works everywhere.
+You type `anywhere`. It asks what you want to build, in plain questions with a
+default on every one. It recommends a stack and tells you the trade-off out
+loud. It shows you every file it intends to write before it writes one. Then it
+writes them, installs the dependencies, builds, generates CI and Docker config,
+commits as it goes, and starts a dev server on localhost. You approve each step.
 
-Just type `anyplace` and describe what you want. AnywhereCode plans it, shows you the plan, generates the code, installs dependencies, builds it, sets up CI/Docker/deploy, commits to git, and even starts the dev server — autonomously.
+No laptop. No IDE. No copy-pasting from a chat window.
 
-```bash
-curl -sL https://raw.githubusercontent.com/RudraO2/AnywhereCode/main/install.sh | bash
-anyplace
+```
+ ███  █   █ █   █ █   █ █   █ █████ ████  █████     ████  ███  ████  █████
+█   █ ██  █  █ █  █   █ █   █ █     █   █ █        █     █   █ █   █ █
+█████ █ █ █   █   █ █ █ █████ ████  ████  ████     █     █   █ █   █ ████
+█   █ █  ██   █   ██ ██ █   █ █     █  █  █        █     █   █ █   █ █
+█   █ █   █   █   █   █ █   █ █████ █   █ █████     ████  ███  ████  █████
+Build and ship from a phone.
+```
+
+…and this is the same app at 34 columns, which is where you'll actually be:
+
+```
+▌ ANYWHERE CODE
+▌ Build and ship from a phone.
+
+AI     gemini · gemini-2.0-flash
+Where  Termux
+
+What now?
+1. Build something new
+   Answer a few questions
+2. Open a project
+   3 saved
+3. Run this folder
+4. Check my setup
+5. AI provider
+6. What is this?
+7. Quit
+1-7 pick · q quit
 ```
 
 ---
 
-## Table of Contents
+## Why not just run one of the other AI coding CLIs?
 
-- [Why AnywhereCode?](#why-anywhercode)
-- [Features](#features)
-- [Quick Start](#quick-start)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Commands Reference](#commands-reference)
-- [Project Templates](#project-templates)
-- [How It Works](#how-it-works)
-- [Architecture](#architecture)
-- [Agentic Pipeline](#agentic-pipeline)
-- [LLM Providers](#llm-providers)
-- [Safety Guardrails](#safety-guardrails)
-- [MCP Server](#mcp-server)
-- [Project Structure](#project-structure)
-- [Testing](#testing)
-- [Configuration](#configuration)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [Author](#author)
-- [License](#license)
+You can. Claude Code, Aider, Gemini CLI and the rest all *execute* fine in
+Termux. Two things go wrong once they're running.
 
----
+**Their interface assumes a screen you don't have.** They're built for 80+
+columns and a hardware keyboard; at 34 columns their tables wrap into mush and
+their help text runs off the edge. Anywhere Code treats terminal width as a
+first-class input — every screen has a narrow layout that stacks instead of
+truncating, and the test suite renders real commands at eleven widths and fails
+if a single line is too long for the terminal.
+[How that works ↓](#built-for-a-small-screen)
 
-## Why AnywhereCode?
+**They assume you already have a working setup and know what to type.** They
+expect a repo, a toolchain, and a user fluent in `npm run build`. Anywhere Code
+assumes none of it. The entry point is a question, not a prompt — with a
+default on every one, because typing on a phone is expensive. Project ideas are
+called "Habit tracker", not `mobile-expo-rn`. And `anywhere doctor` knows the
+specific ways a Termux setup breaks — storage permission never granted,
+`~/.local/bin` missing from `PATH` — and prints the exact command that fixes
+each one.
 
-You *can* run other AI coding CLIs in Termux. But:
+## What it won't do
 
-1. **Their interface assumes 80+ columns and a hardware keyboard.** AnywhereCode is built for a 40-column phone screen and a thumb.
-2. **They assume you already have a toolchain and know what `npm run build` means.** AnywhereCode detects your project type, runs install/build/serve for you, and explains every step.
+Some things genuinely cannot be built on a phone, and the tool says so rather
+than letting you find out after twenty minutes of downloading. Next.js, Expo
+and native Android are all marked "build on desktop or CI" in the scaffold
+list: you write them here and build them elsewhere. React, Express and FastAPI
+projects build and run on-device.
 
-No approval processes. No manual setup hell. Just describe your idea → approve the plan → get a working, committed, built project.
-
----
-
-## Features
-
-- 🎯 **AI-Powered Planning** — See every file, dependency, and architecture note *before* a single line is generated. Approve or retry.
-- ⚡ **Fully Agentic Execution** — After approval: generate → git commit per file → install → build → env → CI → Docker → deploy → verify → serve. No manual `npm install` / `npm run build` ever.
-- 📱 **Mobile-First / Termux Ready** — Auto-detects Termux, uses safe paths (`~/Downloads` on phone, `~/.anyplace/projects` on desktop), pure-Python deps (no Rust toolchain needed).
-- 🔌 **Multi-Provider LLM** — Claude, Gemini, OpenRouter, or any OpenAI-compatible custom endpoint. Direct `requests` calls, no heavy SDKs.
-- 🛡️ **Safety Guardrails** — Every shell command is checked before execution. Human-accept (default, Y/n per step) or `--auto` mode.
-- 🌐 **Auto-Serve** — After build, starts the right dev server automatically (Vite, Next.js, Express, Expo, Django, Flask, FastAPI).
-- 🧱 **5 Production Templates** — React Vite, Expo React Native, Node.js API, Next.js Fullstack, FastAPI. Boilerplate only — you own the UI.
-- 🔧 **DevOps Built-In** — `ci`, `docker`, `env`, `deploy` generators (GitHub Actions, GitLab, Bitbucket, CircleCI, multi-stage Docker + Postgres/Redis).
-- 🎓 **Learn While Building** — `guide` (LEARNING.md + QUICKSTART.md), `docs` (CONTRIBUTING/CHANGELOG/API_DOCS), `explain <file>`.
-- 🤖 **Claude Integration** — `commit` (AI commit messages), auto-injected `.claude/settings.json` + commands, full MCP server.
-- 📦 **One-Command Install** — `curl | bash` installer for Termux/Linux: Python, git, Node, repo, `anyplace` on PATH.
+The setup pipeline also runs real commands on your device. There are guardrails
+around that, and [a section below](#safety) about exactly what they do and do
+not protect you from.
 
 ---
 
-## Quick Start
+## Install
 
-```bash
-# 1. Install (Termux / Linux)
-curl -sL https://raw.githubusercontent.com/RudraO2/AnywhereCode/main/install.sh | bash
-source ~/.bashrc   # Termux only, if 'anyplace' not found
-
-# 2. Configure your AI provider (pick ONE)
-anyplace configure
-
-# 3. Create something
-anyplace
-# → pick template → describe project → approve plan → watch it build
-
-# 4. Fully automatic mode (no confirmations)
-anyplace main --auto
-
-# 5. Run pipeline on an existing project
-anyplace run --dir ./my-app --auto
-```
-
----
-
-## Installation
-
-### Option A — One-command (recommended for phones)
+**Termux, Linux or macOS — one command:**
 
 ```bash
 curl -sL https://raw.githubusercontent.com/RudraO2/AnywhereCode/main/install.sh | bash
 ```
 
-This installs Python + git + Node.js (Termux via `pkg`), clones to `~/.anyplace/app`, installs `requests click pyyaml rich`, creates the `anyplace` wrapper in `~/.local/bin`, and offers to run `anyplace configure`.
+It installs Python, git and Node if they're missing, sets up the `anywhere`
+command, and offers to add your AI key. Re-running it updates in place.
 
-### Option B — Manual (desktop / dev)
+**Or from a clone:**
 
 ```bash
 git clone https://github.com/RudraO2/AnywhereCode.git
 cd AnywhereCode/AnywhereCode
 pip install -e .
-anyplace info
+anywhere
 ```
 
-Requirements: Python 3.8+, git. Optional for MCP: `pip install "mcp>=1.0.0"`.
-
-| Environment | Projects dir | Config dir |
-|---|---|---|
-| Desktop / Linux | `~/.anyplace/projects/` | `~/.config/anyplace/` |
-| Termux / Android | `~/storage/downloads/` or `~/Downloads/` | `~/.config/anyplace/` |
-
-Auto-detected — no manual setup.
+You need one AI provider key. [Google Gemini](https://aistudio.google.com/apikey)
+has a free tier and is the fastest way to get going.
 
 ---
 
-## Usage
-
-### Interactive flow (beginner-friendly)
-
-```
-anyplace
-  1. Create a new project      → template → description → AI plan → approve → agentic build
-  2. Continue existing project → pick project → commit / build / deploy / ci / docker / env / guide / docs / explain
-```
-
-### Direct commands
+## Use it
 
 ```bash
-anyplace configure          # setup wizard for API keys
-anyplace templates          # list templates
-anyplace test-providers     # verify LLM connectivity
-anyplace info               # platform + config status
-anyplace commit --all       # AI commit message + commit
-anyplace build --dir ./app  # detect type + build
-anyplace run --dir ./app --auto --skip-deploy
+anywhere              # open the app
 ```
+
+That's the whole interface. Everything else is a shortcut:
+
+```bash
+anywhere new          # start a project
+anywhere open         # reopen one you made
+anywhere doctor       # check this device for problems
+anywhere configure    # add or change your AI key
+anywhere recipes      # see the ready-made ideas
+anywhere run --dir .  # set up and run the project you're standing in
+```
+
+### What happens when you say "build something new"
+
+1. **You pick a starting point.** Tap an idea ("Habit tracker", "Online store"),
+   answer a handful of questions, or just describe it in one line — your call.
+2. **It recommends a scaffold and tells you why.** Including the honest
+   trade-offs: "Next.js needs a Node host — heavier to run from Termux."
+3. **It plans first.** You see every file it intends to write, grouped by kind,
+   before a single byte hits disk.
+4. **It builds.** Files are written in dependency order, each one committed to
+   git as it lands.
+5. **It sets the project up.** Installs dependencies, builds, writes `.env`,
+   adds CI and Docker config, and starts the dev server.
+
+You approve each step. `--auto` skips the approvals if you'd rather it just ran.
 
 ---
 
-## Commands Reference
+## Built for a small screen
 
-All commands via `anyplace --help`. 17 commands:
+This is the part most CLI tools skip. Anywhere Code treats terminal width as a
+first-class input:
 
-| Command | What it does |
+| Width | What you get |
 |---|---|
-| `main [--auto]` | Interactive creation (default entry). `--auto` skips per-step confirmations. |
-| `configure` | Wizard: provider → key → model → save. |
-| `templates` | List all templates with stack + description. |
-| `info` | Platform (Termux?), Python, config status, project dir. |
-| `reset` | Wipe all saved configuration. |
-| `test-providers` | Ping each configured provider (auth / latency). |
-| `commit [--all] [--dry-run] [--dir]` | LLM conventional-commit message from staged diff. |
-| `build [--install] [--dir]` | Detect Expo/Vite/Node/Python/Django/Rust/Go/Next.js → install + build with streamed output. |
-| `deploy [--target eas\|github\|auto] [--dir]` | Generate `eas.json`, GitHub Actions, or PM2 `ecosystem.config.js`. |
-| `ci [--platform github\|gitlab\|bitbucket\|circle]` | Full CI/CD configs adapted to project type. |
-| `docker [--type dockerfile\|compose\|all]` | Multi-stage Dockerfile + `docker-compose.yml` (Postgres + Redis for backends) + `.dockerignore`. |
-| `env [--validate]` | Generate curated `.env.example` or validate existing `.env` (missing/extra/ok). |
-| `guide [--dir]` | Show LEARNING.md — curated docs, tutorials, tips, next steps per template (no LLM needed). |
-| `docs [--type contributing\|changelog\|api\|all]` | Generate CONTRIBUTING.md, CHANGELOG.md, API_DOCS.md (LLM scans source, falls back to export listing). |
-| `explain <file> [--dir]` | LLM-powered explanation of any file. |
-| `run --dir PATH [--auto] [--skip-deploy]` | Full agentic pipeline on existing code: install → build → env → CI → Docker → deploy → verify + results table. |
-| `serve` | Start MCP server for Claude integration. |
+| **< 40 cols** | No boxes, no bars, no wasted column. Stacked records, short labels. |
+| **40–59 cols** | Coloured edge bars instead of borders, one item per line. |
+| **60–89 cols** | Tables return when the columns fit; otherwise records, in full. |
+| **90+ cols** | The full desktop layout. |
+
+Concretely:
+
+- **Nothing ever wraps into mush.** Every component is width-tested from 30 to
+  120 columns; a rendered line is never wider than the terminal.
+- **Tables become records when a table would lie.** The choice isn't width
+  alone: four columns of long text at 60 columns technically *fit*, as eleven
+  characters each — `Native Andr…`, `A Python RE…` — which tells you nothing. A
+  table is drawn only when every column that has to be trimmed still has enough
+  room to read; otherwise the same data is stacked as `Label: value` records,
+  in full.
+- **Emoji have ASCII fallbacks.** Many Termux fonts render emoji as tofu, and a
+  double-width glyph corrupts every layout calculation downstream. Set
+  `ANYWHERE_THEME=mono` and you get `[ok]` instead of `✅`.
+- **Enter always means "yes, the obvious one".** Every question has a default.
+  Typing on a phone is expensive, so you shouldn't have to.
+- **`b` goes back, `q` quits, `?` explains** — from any question, at any depth.
+- **Options match on prefixes.** "we" picks "Web app". You don't have to hunt
+  for the number.
+
+- **`--help` fits too.** Click lays options and commands out as a two-column
+  table with a fixed name column; below roughly 30 columns the descriptions run
+  off the edge, on the one command a stuck user reaches for. Both lists stack
+  instead, and the commands are grouped by task rather than listed
+  alphabetically.
+
+Environment variables: `ANYWHERE_WIDTH` forces a width, `ANYWHERE_THEME` picks
+`default` / `mono` / `highcontrast`, and `NO_COLOR` is respected.
+`ANYWHERE_WIDTH` reaches the renderer, not just the layout logic — so pinning it
+genuinely changes what is drawn.
 
 ---
 
-## Project Templates
+## `anywhere doctor`
 
-Templates are **starting structure only** — never UI constraints.
+Termux breaks in a small number of very predictable ways. Doctor finds them and
+prints the exact command that fixes each one:
 
-| Template id | Stack | Good for |
-|---|---|---|
-| `web-react-vite` | React + Vite | SPA, portfolio, dashboard, landing page |
-| `mobile-expo-rn` | React Native + Expo | Cross-platform mobile app |
-| `backend-nodejs` | Node.js + Express | REST API, backend service |
-| `fullstack-nextjs` | Next.js + Prisma + PostgreSQL | Full-stack web app with DB |
-| `backend-python-fastapi` | FastAPI + SQLAlchemy + Alembic + Pydantic v2 | Python API, ML backend |
+- Python too old, git or Node missing
+- `termux-setup-storage` never run, so projects can't reach `~/Downloads`
+- `~/.local/bin` not on `PATH` — the reason `anywhere: command not found`
+  happens right after a successful install
+- Terminal too narrow to render anything
+- Under 500 MB free, which `node_modules` will eat instantly
+- No AI provider configured, or a key that's set but unusable
+- No network
 
-Add your own: create `anyplace/templates/{name}/` + `structure.json`.
-
----
-
-## How It Works
-
-1. **Pick** a template (or let AI suggest one).
-2. **Describe** your project in one paragraph.
-3. **AI plans** — structured plan: files, dependencies (topologically sorted), tech stack, architecture notes.
-4. **You approve** — beautiful Rich preview grouped by type (config/source/test/doc) with generation order.
-5. **Code generates sequentially** — dependency order, checkpoint per file, cleanup on failure, git auto-commit per file.
-6. **Agentic pipeline takes over** — install, build, env, CI, Docker, deploy, verify, auto-commit configs, auto-serve on localhost.
-7. **Learn** — QUICKSTART.md, LEARNING.md, CONTRIBUTING.md, CHANGELOG.md auto-generated in every project.
-
-JSON failures, Gemini quirks, and rate limits degrade gracefully (tolerant extractor + retries) instead of crashing on your phone.
+It never prints your API key.
 
 ---
 
-## Architecture
+## Project ideas built in
 
-### System overview
+Seventeen one-tap starting points across all six scaffolds — portfolio site,
+landing page, link in bio, countdown timer, data dashboard, todo app, notes app,
+blog, expense tracker, online store, business API, chat bot backend, webhook
+receiver, URL shortener, habit tracker, photo journal, Android home widget.
 
-```mermaid
-flowchart TB
-    subgraph CLI["CLI Layer — anyplace/cli"]
-        MAIN["main.py<br/>17 commands + interactive menu"]
-        WIZ["config_wizard.py<br/>provider setup"]
-        PREV["plan_preview.py<br/>approval gate"]
-        PROG["progress.py<br/>Rich bars + tables"]
-        ERR["error_handler.py<br/>friendly errors"]
-        TPL["templates.py<br/>discovery"]
-    end
+Picking one pre-answers the interview. You can still change anything afterwards.
 
-    subgraph CORE["Core Generation — anyplace/core"]
-        PLAN["plan_generator.py<br/>AI planning + topo sort"]
-        CODE["code_generator.py<br/>sequential files + checkpoints"]
-        ORCH["build_orchestrator.py<br/>coordination agentic=true"]
-        AGENT["agent_executor.py<br/>install → build → CI → Docker → deploy → verify"]
-        GIT["git_manager.py<br/>init + auto-commit"]
-        RUNNER["build_runner.py<br/>type detect + auto build/serve"]
-    end
+## Scaffolds
 
-    subgraph LLM["LLM Integration"]
-        PROV["llm_provider.py<br/>Claude / Gemini / OpenRouter / Custom<br/>direct requests, no litellm"]
-        MOCK["mock_llm.py<br/>offline testing"]
-        API["config/api_manager.py<br/>keys + yaml"]
-        ENV["config/environment.py<br/>Termux detection + safe paths"]
-    end
-
-    subgraph BUILD["Build Services"]
-        CI["ci_generator.py"]
-        DOCK["docker_generator.py"]
-        ENVM["env_manager.py"]
-        DEP["deploy_generator.py"]
-        GUIDE["guide_generator.py"]
-        DOC["doc_generator.py"]
-        COMMIT["commit_generator.py"]
-        HOOKS["hooks_injector.py<br/>.claude/ injection"]
-    end
-
-    subgraph MCP["MCP + Templates"]
-        SERVER["mcp/server.py<br/>FastMCP: 6 tools"]
-        TEMPLATES["templates/<br/>5x structure.json + boilerplate"]
-    end
-
-    USER(["User on Phone / Desktop"]) --> MAIN
-    MAIN --> WIZ
-    MAIN --> PREV
-    MAIN --> ORCH
-    PREV --> PLAN
-    PLAN --> PROV
-    PROV --> API
-    ORCH --> CODE
-    CODE --> GIT
-    ORCH --> AGENT
-    AGENT --> RUNNER
-    AGENT --> CI
-    AGENT --> DOCK
-    AGENT --> ENVM
-    AGENT --> DEP
-    ORCH --> GUIDE
-    ORCH --> DOC
-    ORCH --> HOOKS
-    MAIN --> SERVER
-    SERVER --> PLAN
-    SERVER --> ORCH
-    CODE --> TEMPLATES
-    RUNNER --> ENV
-```
-
-### Generation sequence (plan → running app)
-
-```mermaid
-sequenceDiagram
-    actor U as User
-    participant C as CLI (main.py)
-    participant P as Plan Generator
-    participant L as LLM Provider
-    participant G as Code Generator
-    participant GM as Git Manager
-    participant A as Agent Executor
-    participant S as Dev Server
-
-    U->>C: anyplace (pick template + describe)
-    C->>P: generate_plan(template, description)
-    P->>L: generate_json(plan prompt + schema)
-    L-->>P: structured plan {files, deps}
-    P->>P: topo sort + validate
-    P-->>C: plan object
-    C->>U: Rich preview (approve?)
-    U-->>C: yes
-    loop each file in dep order
-        C->>G: generate file (context-aware)
-        G->>L: generate_text(file prompt)
-        L-->>G: code
-        G->>G: write + checkpoint
-        G->>GM: auto-commit file
-    end
-    C->>A: orchestrator(agentic=true)
-    A->>A: safety check each command
-    A->>A: install → build → env → CI → Docker → deploy → verify
-    A->>GM: commit configs
-    A->>S: auto-serve (vite/next/expo/django/flask/fastapi)
-    A-->>U: results table + localhost URL
-```
-
-### Agentic pipeline state machine
-
-```mermaid
-stateDiagram-v2
-    [*] --> Detect: run --dir / main --auto
-    Detect --> Install: npm/pip/cargo/go detected
-    Install --> Build: deps ok
-    Install --> Failed: missing toolchain
-    Build --> Env: build ok
-    Build --> Failed: build error (logged, non-fatal)
-    Env --> CI: .env.example written
-    CI --> Docker: workflows written
-    Docker --> Deploy: Dockerfile/compose written
-    Deploy --> Verify: eas.json / actions / pm2 written
-    Verify --> Serve: project verified
-    Serve --> Done: localhost started
-    Failed --> Done: report table, continue
-    Done --> [*]
-```
-
----
-
-## Agentic Pipeline
-
-Replaces the old "Next steps: manually run ..." with autonomous execution (`anyplace/core/agent_executor.py`):
-
-```
-install → build → env → CI → Docker → deploy → verify → serve
-```
-
-- **Type detection:** Vite, Next.js, Expo, Express/Fastify, Django, Flask, FastAPI, Rust, Go.
-- **Resilient:** each step is safe/no-raise — failures are reported, don't block the pipeline, and are committed to git history.
-- **Live feedback:** Rich results table per step.
-- **Modes:** human-accept default (`Y/n` per step) vs `--auto` (no prompts).
-
-Auto-serve mapping:
-
-| Project | Server command |
-|---|---|
-| React/Vite | `npx vite --host 0.0.0.0 --port 3000` |
-| Next.js | `npx next dev -p 3000` |
-| Express/Node | `npm run dev` or `npm start` |
-| Expo | `npx expo start` |
-| Django | `python3 manage.py runserver 0.0.0.0:8000` |
-| Flask | `python3 -m flask run --host=0.0.0.0` |
-| FastAPI | `python3 -m uvicorn main:app --host 0.0.0.0 --port 8000` |
-
----
-
-## LLM Providers
-
-Pick one. All via direct `requests` HTTP (no `litellm` — it needs Rust on Termux/aarch64).
-
-| Provider | Key format | Get key | Notes |
+| Scaffold | What it's for | Level | Runs on a phone |
 |---|---|---|---|
-| Claude (Anthropic) | `sk-ant-...` | https://console.anthropic.com | Best code quality. `POST api.anthropic.com/v1/messages` |
-| Gemini (Google) | `AIza...` | https://aistudio.google.com/apikey | Free tier. Needs Generative Language API enabled. Uses `system_instruction` + `responseSchema` enforcement. |
-| OpenRouter | `sk-or-...` | https://openrouter.ai/keys | 100+ models via OpenAI-compat endpoint. |
-| Custom | your key + base_url | your server | Any OpenAI-compatible `/chat/completions`. Self-hosted LLMs work. |
+| React web app | A fast single-page site in the browser | beginner | yes |
+| Express API | A Node REST API in TypeScript | intermediate | yes |
+| FastAPI API | A Python REST API with docs built in | intermediate | yes |
+| Next.js app | Pages plus a database in one project | intermediate | needs a real host |
+| Expo mobile app | One app for iPhone and Android | advanced | build on desktop/CI |
+| Android (Kotlin) | Native Android with Jetpack Compose | advanced | build on desktop/CI |
 
-```yaml
-# ~/.config/anyplace/config.yaml
-providers:
-  claude:
-    api_key: sk-ant-...
-    model: claude-3-5-sonnet
-  gemini:
-    api_key: AIza...
-    model: gemini-2.0-flash
-  openrouter:
-    api_key: sk-or-...
-    model: anthropic/claude-3.5-sonnet
-  custom:
-    api_key: your-key
-    base_url: https://custom-api.example.com
-    model: your-model-id
-```
-
-Test with `anyplace test-providers`. No key? Use `test_e2e.py` with the built-in mock provider.
+Scaffolds are starting files, not a cage. The AI writes the actual code, and you
+own every line of it.
 
 ---
 
-## Safety Guardrails
-
-Checked **before** every shell execution in `agent_executor.py`:
-
-- ❌ Blocked: `rm -rf`, `rm --force`, `chmod 777`, `chmod -R`, `sudo`, `su`, `killall`, `shutdown`, `reboot`, `git push --force`, `git reset --hard`, `curl | bash`, `eval`, `exec`, fork bombs, disk overwrites (`> /dev/sda` etc.)
-- ✅ Allowed: `npm install`, `pip install`, `npm run build`, `git add/commit`, dev-server commands, etc.
-
-Malformed commands fail closed (no `TypeError` crash). Logs go to `.logs/` for debugging, never raw stack traces to the user.
-
----
-
-## MCP Server
-
-For Claude integration:
+## Working on an existing project
 
 ```bash
-anyplace serve
+anywhere open                    # pick from your projects
+anywhere commit --dir .          # writes the commit message from your diff
+anywhere build --dir .           # detect the project type and build it
+anywhere explain src/App.tsx     # what does this file do?
+anywhere docs --dir .            # README, CONTRIBUTING, CHANGELOG
+anywhere guide --dir .           # a learning guide for this stack
+anywhere env --validate          # check .env against .env.example
+anywhere ci --dir .              # GitHub Actions, GitLab, Bitbucket, Circle
+anywhere docker --dir .          # Dockerfile + compose
+anywhere deploy --dir .          # EAS / GitHub Actions deployment config
 ```
 
-Tools (`FastMCP("AnywhereCode")`):
+---
 
-| Tool | Args | Returns |
+## Safety
+
+The agentic pipeline runs real commands on your device, so every command is
+checked before it runs — against an **allowlist**, not a list of things to
+avoid.
+
+A denylist of dangerous spellings can never be complete: `rm` has a dozen
+equivalents, and any interpreter with an inline-code flag (`python -c`,
+`node -e`) can express all of them in a form no regex anticipates. So the gate
+works the other way round. It knows the build tools this pipeline needs — npm,
+pip, cargo, go, git and a handful more — and refuses everything else, including
+every shell binary. On top of that sit per-tool rules (`git push --force`,
+`chmod -R` and `python -c` are refused even though git, chmod and python are
+allowed) and a residual check for a dangerous payload smuggled through an
+allowed tool, like `npm run clean -- "rm -rf /"`.
+
+Anything it cannot fully understand — a malformed argv, an unrecognised
+program — is refused rather than guessed at.
+
+**What this does not protect against.** The gate checks the commands *it*
+issues. It cannot inspect what those commands then run: `npm install` executes
+`postinstall` scripts from the dependency tree, and `npm run build` executes a
+script the AI wrote into `package.json`. Setting up a generated project means
+running that project's code, and no allowlist can change that.
+
+So the gate is a guardrail against the agent being talked into something
+destructive — not a sandbox. Treat a generated project the way you'd treat any
+repository you just cloned: it is code you haven't read yet. If that matters for
+what you're building, run it somewhere disposable.
+
+By default you approve each step before it runs. Your API key is stored in
+`~/.config/anyplace/config.yaml` with `0600` permissions and never leaves the
+device except to reach the provider you chose.
+
+---
+
+## AI providers
+
+| Provider | Key format | Notes |
 |---|---|---|
-| `list_templates` | — | templates + stacks |
-| `generate_plan` | `template_name, project_name, description` | structured plan dict |
-| `generate_project` | `template_name, project_name, description, output_dir` | fully agentic project |
-| `setup_project` | `project_dir, skip_deploy` | pipeline result on existing dir |
-| `install_dependencies` | `project_dir` | install log |
-| `build_project` | `project_dir` | build log |
+| Google Gemini | `AIza…` | Free tier — start here |
+| Claude | `sk-ant-…` | Best code quality; defaults to Claude Opus 5 |
+| OpenRouter | `sk-or-…` | One key, 100+ models |
+| OmniRoute | none | A gateway you run yourself — see below |
+| Custom | anything | Any OpenAI-compatible endpoint, including local |
+
+Configure with `anywhere configure`. It reads your key back masked so you can
+spot a paste error, then tests the connection immediately instead of failing
+three screens later.
+
+### OmniRoute
+
+[OmniRoute](https://github.com/diegosouzapw/OmniRoute) is an open-source AI
+gateway: one OpenAI-compatible endpoint in front of ~340 providers. Anywhere
+Code speaks to it as a first-class provider, and it is the only one that needs
+**no API key** — the gateway holds whatever keys you gave *it*.
+
+```bash
+npm install -g omniroute      # Node is already installed by install.sh
+omniroute                     # answers on localhost:20128
+anywhere configure            # pick OmniRoute, no key to paste
+```
+
+Worth knowing before you rely on it:
+
+- **It is self-hosted, not a service.** There is no URL to sign up for. It runs
+  on your device, which on a phone means a Node process sitting in memory
+  alongside everything else, and it has to be running whenever you build.
+- **"Free tokens" means aggregated free tiers, not a pool someone hands you.**
+  OmniRoute documents roughly 1.5B free tokens per month across ~43 provider
+  free tiers — but about 1B of that is Mistral alone, and nearly all of it
+  needs you to sign up with each provider and give OmniRoute the key. The
+  genuinely keyless providers (Pollinations, DuckDuckGo, Uncloseai) are
+  rate-limited rather than token-capped.
+- **Free tiers move.** Gemini cut its free limits substantially in late 2025.
+  Treat any headline number as a snapshot.
+
+If you just want something that works with one key and no background service,
+Gemini's free tier is still the shortest path.
 
 ---
 
-## Project Structure
-
-```
-AnywhereCode/
-├── anyplace/
-│   ├── cli/
-│   │   ├── main.py            # 17 commands, interactive menu, run/main --auto
-│   │   ├── config_wizard.py   # provider setup
-│   │   ├── plan_preview.py    # approval gate UI
-│   │   ├── progress.py        # Rich bars/tables
-│   │   ├── templates.py       # discovery
-│   │   └── error_handler.py   # friendly errors
-│   ├── core/
-│   │   ├── agent_executor.py  # autonomous pipeline + safety + accept modes
-│   │   ├── build_orchestrator.py
-│   │   ├── plan_generator.py  # AI planning + topo sort + PLAN_RESPONSE_SCHEMA
-│   │   ├── code_generator.py  # sequential + checkpoints
-│   │   ├── build_runner.py    # type detect + auto_install/auto_build + serve
-│   │   ├── git_manager.py
-│   │   ├── llm_provider.py    # direct HTTP, no litellm
-│   │   ├── mock_llm.py
-│   │   ├── ci_generator.py / docker_generator.py / env_manager.py
-│   │   ├── deploy_generator.py / guide_generator.py / doc_generator.py
-│   │   ├── commit_generator.py / hooks_injector.py
-│   ├── config/
-│   │   ├── api_manager.py
-│   │   └── environment.py     # Termux detection + safe paths
-│   ├── mcp/server.py
-│   └── templates/{web-react-vite,mobile-expo-rn,backend-nodejs,fullstack-nextjs,backend-python-fastapi}/
-├── test_e2e.py / test_json_fix.py
-├── requirements.txt           # requests, click, pyyaml, rich (+ mcp optional)
-├── setup.py                   # console_scripts: anyplace
-└── README.md / CLAUDE.md
-install.sh                     # one-command Termux/Linux installer
-```
-
----
-
-## Testing
+## Development
 
 ```bash
 cd AnywhereCode
-python3 test_e2e.py      # 9/9 end-to-end (mock LLM, no key/network needed)
-python3 test_json_fix.py # JSON extraction robustness
+python -m venv .venv && .venv/bin/pip install -e '.[dev]'
+.venv/bin/python -m pytest        # the whole suite
 ```
 
-Covers: plan generation, approval preview, sequential generation (5+ files), git init/commit, commit-gen, build detection, hooks injection, deploy config, full orchestrator.
+The suite is real pytest with real assertions: rendering is verified at seven
+terminal widths, prompts are driven by scripted input, and no test touches the
+network, your home directory, or a real LLM.
+
+```
+anyplace/
+  ui/          layout, theme, components, prompts — the phone-first toolkit
+  cli/         screens and commands built on ui/
+  core/        interview, recommender, planner, generator, doctor, pipeline
+  templates/   the six scaffolds
+  mcp/         MCP server, so Claude can drive all of this
+tests/         pytest suite
+```
+
+`ui/` and `core/` are independent: `core/` never imports `rich` or `click`, so
+every decision the product makes is testable without a terminal.
 
 ---
 
-## Configuration
-
-- `anyplace configure` — interactive wizard (recommended).
-- `anyplace info` — show current config + platform.
-- `anyplace reset` — wipe config.
-- Manual: edit `~/.config/anyplace/config.yaml` (see [LLM Providers](#llm-providers)).
-
----
-
-## Roadmap
-
-- [ ] Phone-screen TUI polish (narrow-width layouts, thumb-friendly menus)
-- [ ] Cloud APK builds from phone (EAS) + installable PWA output
-- [ ] Keyless / free-tier onboarding path
-- [ ] More templates (Django, Flutter, Go API)
-- [ ] `anyplace doctor` — Termux health checks with exact fix commands
-- [ ] CI status badges + live device test matrix
-
-Have an idea? Open an issue — all design discussions are welcome.
-
----
-
-## Contributing
-
-1. Fork → branch → commit → PR.
-2. Python 3.8+, clean typed code, docstrings, comprehensive error handling.
-3. Add/extend `test_e2e.py` for new features.
-4. Update this README + `CLAUDE.md` context if you change CLI or pipeline behavior.
+## MCP
 
 ```bash
-pip install -e ".[mcp]"  # with MCP dev deps
-python3 test_e2e.py
+pip install 'anywhere-code[mcp]'
+anywhere serve
 ```
 
----
-
-## Author
-
-**RudraO2** — creator, designer, and maintainer of AnywhereCode.
-
-- GitHub: https://github.com/RudraO2
-- Project: https://github.com/RudraO2/AnywhereCode (AnywhereCode lives in `/AnywhereCode`)
-
-If AnywhereCode helped you build something on your phone, please ⭐ star the repo — it helps more mobile builders find it.
+Exposes `list_templates`, `generate_plan`, `generate_project`, `setup_project`,
+`install_dependencies` and `build_project` to any MCP client.
 
 ---
 
-## License
+## Licence
 
-MIT — see [LICENSE](LICENSE). Free for personal and commercial use. Build anywhere. 🚀
+MIT.
